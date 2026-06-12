@@ -91,8 +91,8 @@ Ensure the following are installed:
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/pharmacheck.git
-cd pharmacheck
+git clone https://github.com/Irakoze-Hortance/capstone-ml.git
+cd capstome-ml
 ```
 
 ---
