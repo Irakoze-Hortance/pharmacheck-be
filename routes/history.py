@@ -56,7 +56,6 @@ def history(
             query_filename=r["query_filename"],
             verdict=r["verdict"],
             confidence=r["confidence"],
-            inspector_id=r.get("inspector_id"),
         )
         for r in records
     ]
@@ -80,7 +79,6 @@ def history_detail(
                 query_filename=r["query_filename"],
                 verdict=r["verdict"],
                 confidence=r["confidence"],
-                inspector_id=r.get("inspector_id"),
                 probabilities=ClassProbability(
                     authentic=r.get(
                         "prob_authentic",

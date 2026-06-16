@@ -40,7 +40,6 @@ def export_csv():
         "prob_counterfeit",
         "inference_ms",
         "model_version",
-        "inspector_id",
     ]
 
     def generate():

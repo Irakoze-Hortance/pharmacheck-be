@@ -43,7 +43,6 @@ router = APIRouter(
 )
 async def predict(
     file: UploadFile = File(...),
-    inspector_id: Optional[str] = Query(None),
 ):
 
     validate_upload(file)
@@ -63,7 +62,6 @@ async def predict(
         confidence=confidence,
         probabilities=probs,
         inference_ms=inf_ms,
-        inspector_id=inspector_id,
     )
 
     append_history(obs)
@@ -77,7 +75,6 @@ async def predict(
 )
 async def predict_batch(
     files: List[UploadFile] = File(...),
-    inspector_id: Optional[str] = Query(None),
 ):
 
     if len(files) > MAX_BATCH_IMAGES:
@@ -111,7 +108,6 @@ async def predict_batch(
                 confidence=confidence,
                 probabilities=probs,
                 inference_ms=inf_ms,
-                inspector_id=inspector_id,
             )
 
             append_history(obs)

@@ -70,11 +70,7 @@ def stats():
         if r["timestamp"].startswith(today)
     )
 
-    inspectors = {
-        r["inspector_id"]
-        for r in records
-        if r.get("inspector_id")
-    }
+
 
     timestamps = sorted(
         r["timestamp"]

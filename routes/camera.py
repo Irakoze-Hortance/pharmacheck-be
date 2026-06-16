@@ -54,7 +54,6 @@ async def camera_predict(
         confidence=confidence,
         probabilities=probs,
         inference_ms=inf_ms,
-        inspector_id=payload.inspector_id,
     )
 
     append_history(obs)

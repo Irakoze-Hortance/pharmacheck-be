@@ -234,7 +234,6 @@ Example payload:
 {
   "image_base64": "base64_encoded_image",
   "filename": "sample.jpg",
-  "inspector_id": "uuid"
 }
 ```
 
