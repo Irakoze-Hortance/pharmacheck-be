@@ -30,3 +30,5 @@ matplotlib>=3.8.0
 # httpx>=0.27.0
 # pytest>=8.0.0
 # pytest-asyncio>=0.23.0
+
+multipart>=0.1.0  # for handling multipart form data in FastAPI (if needed)
