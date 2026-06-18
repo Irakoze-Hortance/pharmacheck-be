@@ -50,6 +50,9 @@ def stats() -> StatsResponse:
         counterfeit_count    = count_n,
         counterfeit_rate_pct = round(count_n / total * 100, 2) if total else 0.0,
         scans_today          = today_n,
+        authentic_rate_pct   = round(auth_n / total * 100, 2) if total else 0.0,
+        avg_confidence_authentic = None,  # Could be implemented with an aggregation query
+        avg_confidence_counterfeit = None, # Could be implemented with an aggregation query
     )
 
 
