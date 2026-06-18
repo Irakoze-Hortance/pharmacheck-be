@@ -115,9 +115,7 @@ class StatsResponse(BaseModel):
     counterfeit_rate_pct: float = Field(..., description="Counterfeit scans as a percentage of total")
     scans_today:          int = Field(..., description="Scans performed today")
     authentic_rate_pct:   float = Field(..., description="Authentic scans as a percentage of total")
-    avg_confidence_authentic: Optional[float] = Field(
-        None, description="Average confidence for authentic verdicts (requires aggregation query)"
-    )
-    avg_confidence_counterfeit: Optional[float] = Field(
-        None, description="Average confidence for counterfeit verdicts (requires aggregation query)"
-    )
+    avg_confidence:      Optional[float] = Field(None, description="Mean confidence score across all scans")
+    avg_inference_ms:    Optional[float] = Field(None, description="Mean inference time in milliseconds")
+    avg_similarity_score: Optional[float] = Field(None, description="Mean similarity score across all scans")
+

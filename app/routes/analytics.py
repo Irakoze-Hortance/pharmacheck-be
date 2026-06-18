@@ -22,40 +22,112 @@ from fastapi.responses import Response
 from app.config import SPLITS
 from app.core.database import count_documents, fetch_observations
 from app.models import StatsResponse
+from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["Analytics"])
 
 
 @router.get("/stats", response_model=StatsResponse)
+
+
 def stats() -> StatsResponse:
     """
-    Aggregate statistics across all MongoDB observations:
-    counterfeit rate, per-verdict counts, and today's scan total.
+    Aggregate statistics across all observations:
+    - Total scans
+    - Authentic/counterfeit counts
+    - Rates
+    - Today's scans
+    - Average confidence
+    - Average inference time (if field exists)
+    - Average similarity score
     """
+
     today = datetime.now(timezone.utc).date().isoformat()
+
     try:
         from app.core.database import get_collection
-        col     = get_collection()
-        total   = col.count_documents({})
-        auth_n  = col.count_documents({"verdict": "authentic"})
-        count_n = col.count_documents({"verdict": "counterfeit"})
-        today_n = col.count_documents({"timestamp": {"$regex": f"^{today}"}})
+
+        col = get_collection()
+
+        docs = list(
+            col.find(
+                {},
+                {
+                    "_id": 0,
+                    "timestamp": 1,
+                    "verdict": 1,
+                    "confidence": 1,
+                    "similarity_score": 1,
+                    "inference_ms": 1,
+                },
+            )
+        )
+
+        total = len(docs)
+
+        auth_n = sum(1 for d in docs if d.get("verdict") == "authentic")
+        count_n = sum(1 for d in docs if d.get("verdict") == "counterfeit")
+
+        today_n = sum(
+            1
+            for d in docs
+            if str(d.get("timestamp", "")).startswith(today)
+        )
+
+        confidences = [
+            d["confidence"]
+            for d in docs
+            if isinstance(d.get("confidence"), (int, float))
+        ]
+
+        similarities = [
+            d["similarity_score"]
+            for d in docs
+            if isinstance(d.get("similarity_score"), (int, float))
+        ]
+
+        inference_times = [
+            d["inference_ms"]
+            for d in docs
+            if isinstance(d.get("inference_ms"), (int, float))
+        ]
+
+        avg_confidence = (
+            round(sum(confidences) / len(confidences), 4)
+            if confidences
+            else None
+        )
+
+        avg_similarity_score = (
+            round(sum(similarities) / len(similarities), 4)
+            if similarities
+            else None
+        )
+
+        avg_inference_ms = (
+            round(sum(inference_times) / len(inference_times), 2)
+            if inference_times
+            else None
+        )
+
     except HTTPException:
         total = auth_n = count_n = today_n = 0
+        avg_confidence = None
+        avg_similarity_score = None
+        avg_inference_ms = None
 
     return StatsResponse(
-        total_scans          = total,
-        authentic_count      = auth_n,
-        counterfeit_count    = count_n,
-        counterfeit_rate_pct = round(count_n / total * 100, 2) if total else 0.0,
-        scans_today          = today_n,
-        authentic_rate_pct   = round(auth_n / total * 100, 2) if total else 0.0,
-        avg_confidence_authentic = None,  # Could be implemented with an aggregation query
-        avg_confidence_counterfeit = None, # Could be implemented with an aggregation query
+        total_scans=total,
+        authentic_count=auth_n,
+        counterfeit_count=count_n,
+        counterfeit_rate_pct=round((count_n / total) * 100, 2) if total else 0.0,
+        authentic_rate_pct=round((auth_n / total) * 100, 2) if total else 0.0,
+        scans_today=today_n,
+        avg_confidence=avg_confidence,
+        avg_inference_ms=avg_inference_ms,
+        avg_similarity_score=avg_similarity_score,
     )
-
-
 @router.get(
     "/heatmap",
     responses={200: {"content": {"image/png": {}}}},
