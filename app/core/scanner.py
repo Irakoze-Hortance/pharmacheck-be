@@ -28,6 +28,11 @@ from app.models import ClassProbability, MatchResult
 
 log = logging.getLogger(__name__)
 
+# Minimum similarity score required to consider a medicine authentic.
+# Any scan whose best-match similarity falls below this threshold is
+# classified as counterfeit, regardless of CNN output.
+SIMILARITY_THRESHOLD = 0.80
+
 
 # ---------------------------------------------------------------------------
 # Dataset item
@@ -176,10 +181,13 @@ def run_scan(
       1. Preprocess image -> feature vector
       2. Cosine similarity search against dataset index
       3. CNN inference (TFLite / Keras / heuristic)
-      4. Assemble MongoDB document and persist
-      5. Return MatchResult
-
-    This is the single function called by all prediction routes.
+      4. Apply similarity threshold override:
+             similarity_score < SIMILARITY_THRESHOLD  =>  verdict = "counterfeit"
+         This rule takes precedence over the CNN output because a low visual
+         similarity to any known-authentic reference image is a strong
+         packaging-level signal of counterfeiting.
+      5. Assemble MongoDB document and persist
+      6. Return MatchResult
     """
     query_feature = preprocess_for_similarity(raw)
     image         = decode_image(raw)
@@ -192,7 +200,19 @@ def run_scan(
     if inference.MODEL_BACKEND != "none":
         verdict, conf, probs, inf_ms = inference.run_inference(image)
 
-    # Step 4 — persist
+    # Step 4 — similarity threshold override
+    # A score below SIMILARITY_THRESHOLD means the query image does not
+    # resemble any authentic reference closely enough to trust the CNN verdict.
+    if top_score < SIMILARITY_THRESHOLD:
+        if verdict != "counterfeit":
+            log.info(
+                "threshold override: similarity %.4f < %.2f, "
+                "CNN said '%s' -> forcing 'counterfeit'  file=%s",
+                top_score, SIMILARITY_THRESHOLD, verdict or "n/a", filename,
+            )
+        verdict = "counterfeit"
+
+    # Step 5 — persist
     now = datetime.now(timezone.utc)
     oid = now.strftime("%Y%m%d%H%M%S") + "_" + uuid.uuid4().hex[:8]
 
@@ -223,7 +243,7 @@ def run_scan(
         filename,
     )
 
-    # Step 5 — return
+    # Step 6 — return
     return MatchResult(
         observation_id      = oid,
         timestamp           = now.isoformat(),
