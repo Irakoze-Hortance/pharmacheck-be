@@ -203,7 +203,15 @@ def run_scan(
     # Step 4 — similarity threshold override
     # A score below SIMILARITY_THRESHOLD means the query image does not
     # resemble any authentic reference closely enough to trust the CNN verdict.
-    if top_score < SIMILARITY_THRESHOLD:
+    # If the dataset index is empty (top is None) skip the override so the
+    # CNN can still return meaningful predictions during development/testing.
+    if top is None:
+        log.warning(
+            "dataset index empty — skipping similarity threshold override; "
+            "relying on CNN verdict for file=%s",
+            filename,
+        )
+    elif top_score < SIMILARITY_THRESHOLD:
         if verdict != "counterfeit":
             log.info(
                 "threshold override: similarity %.4f < %.2f, "
