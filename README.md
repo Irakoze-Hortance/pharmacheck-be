@@ -92,7 +92,7 @@ Ensure the following are installed:
 
 ```bash
 git clone https://github.com/Irakoze-Hortance/capstone-ml.git
-cd capstome-ml
+cd capstone-ml
 ```
 
 ---
