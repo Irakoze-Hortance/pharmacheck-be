@@ -167,6 +167,18 @@ def _similarity_search(query_feature: np.ndarray) -> tuple:
     return top, score, top_5
 
 
+def _resolve_label_verdict(labels: Dict[str, int]) -> Optional[str]:
+    """Pick a verdict from dataset labels when the CNN backend is unavailable."""
+    authentic = int(labels.get("authentic", 0))
+    counterfeit = int(labels.get("counterfeit", 0))
+
+    if authentic > counterfeit:
+        return "authentic"
+    if counterfeit > authentic:
+        return "counterfeit"
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Main orchestrator
 # ---------------------------------------------------------------------------
@@ -186,6 +198,8 @@ def run_scan(
          This rule takes precedence over the CNN output because a low visual
          similarity to any known-authentic reference image is a strong
          packaging-level signal of counterfeiting.
+                 When no CNN backend is available, the best-match dataset labels are
+                 used to resolve the verdict for high-similarity scans.
       5. Assemble MongoDB document and persist
       6. Return MatchResult
     """
@@ -219,6 +233,16 @@ def run_scan(
                 top_score, SIMILARITY_THRESHOLD, verdict or "n/a", filename,
             )
         verdict = "counterfeit"
+    elif verdict is None and top is not None:
+        label_verdict = _resolve_label_verdict(top.labels)
+        verdict = label_verdict or "counterfeit"
+        log.info(
+            "label fallback: similarity %.4f >= %.2f, verdict='%s'  file=%s",
+            top_score,
+            SIMILARITY_THRESHOLD,
+            verdict,
+            filename,
+        )
 
     # Step 5 — persist
     now = datetime.now(timezone.utc)

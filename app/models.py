@@ -61,6 +61,7 @@ class ObservationResponse(BaseModel):
     similarity_score:    float
     verdict:             Optional[str]   = None
     confidence:          Optional[float] = None
+    probabilities:       Optional[ClassProbability] = None
     inspector_id:        Optional[str]   = None
 
 
@@ -118,4 +119,5 @@ class StatsResponse(BaseModel):
     avg_confidence:      Optional[float] = Field(None, description="Mean confidence score across all scans")
     avg_inference_ms:    Optional[float] = Field(None, description="Mean inference time in milliseconds")
     avg_similarity_score: Optional[float] = Field(None, description="Mean similarity score across all scans")
+    verdict_distribution: Dict[str, int] = Field(default_factory=dict, description="Counts grouped by verdict class")
 

@@ -7,6 +7,7 @@ Read-only analytics routes:
 """
 from __future__ import annotations
 
+from collections import Counter
 import logging
 from datetime import datetime, timezone
 from io import BytesIO
@@ -22,10 +23,22 @@ from fastapi.responses import Response
 from app.config import SPLITS
 from app.core.database import count_documents, fetch_observations
 from app.models import StatsResponse
-from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["Analytics"])
+
+
+def _resolved_verdict(doc: dict) -> str | None:
+    verdict = doc.get("verdict")
+    if verdict in {"authentic", "counterfeit"}:
+        return verdict
+
+    authentic = doc.get("prob_authentic")
+    counterfeit = doc.get("prob_counterfeit")
+    if isinstance(authentic, (int, float)) and isinstance(counterfeit, (int, float)):
+        return "authentic" if authentic >= counterfeit else "counterfeit"
+
+    return None
 
 
 @router.get("/stats", response_model=StatsResponse)
@@ -41,6 +54,7 @@ def stats() -> StatsResponse:
     - Average confidence
     - Average inference time (if field exists)
     - Average similarity score
+    - Verdict distribution
     """
 
     today = datetime.now(timezone.utc).date().isoformat()
@@ -53,11 +67,11 @@ def stats() -> StatsResponse:
         docs = list(
             col.find(
                 {},
-                {
                     "_id": 0,
-                    "timestamp": 1,
                     "verdict": 1,
                     "confidence": 1,
+                    "prob_authentic": 1,
+                    "prob_counterfeit": 1,
                     "similarity_score": 1,
                     "inference_ms": 1,
                 },
@@ -66,8 +80,14 @@ def stats() -> StatsResponse:
 
         total = len(docs)
 
-        auth_n = sum(1 for d in docs if d.get("verdict") == "authentic")
-        count_n = sum(1 for d in docs if d.get("verdict") == "counterfeit")
+        verdict_distribution = Counter(
+            verdict
+            for verdict in (_resolved_verdict(d) for d in docs)
+            if verdict is not None
+        )
+
+        auth_n = verdict_distribution.get("authentic", 0)
+        count_n = verdict_distribution.get("counterfeit", 0)
 
         today_n = sum(
             1
@@ -116,6 +136,7 @@ def stats() -> StatsResponse:
         avg_confidence = None
         avg_similarity_score = None
         avg_inference_ms = None
+        verdict_distribution = Counter()
 
     return StatsResponse(
         total_scans=total,
@@ -127,6 +148,7 @@ def stats() -> StatsResponse:
         avg_confidence=avg_confidence,
         avg_inference_ms=avg_inference_ms,
         avg_similarity_score=avg_similarity_score,
+        verdict_distribution=dict(verdict_distribution),
     )
 @router.get(
     "/heatmap",

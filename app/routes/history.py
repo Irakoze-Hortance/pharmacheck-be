@@ -13,9 +13,20 @@ from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core.database import delete_one, fetch_observations, fetch_one
-from app.models import ObservationResponse
+from app.models import ClassProbability, ObservationResponse
 
 router = APIRouter(tags=["History"])
+
+
+def _read_probabilities(doc: dict) -> Optional[ClassProbability]:
+    authentic = doc.get("prob_authentic")
+    counterfeit = doc.get("prob_counterfeit")
+    if authentic is None and counterfeit is None:
+        return None
+    return ClassProbability(
+        authentic=float(authentic or 0.0),
+        counterfeit=float(counterfeit or 0.0),
+    )
 
 
 @router.get("/history", response_model=List[ObservationResponse])
@@ -40,6 +51,7 @@ def history(
             similarity_score    = d.get("similarity_score",    0.0),
             verdict             = d.get("verdict"),
             confidence          = d.get("confidence"),
+            probabilities       = _read_probabilities(d),
             inspector_id        = d.get("inspector_id"),
         )
         for d in docs
@@ -64,6 +76,7 @@ def history_detail(observation_id: str) -> ObservationResponse:
         similarity_score    = doc.get("similarity_score",    0.0),
         verdict             = doc.get("verdict"),
         confidence          = doc.get("confidence"),
+        probabilities       = _read_probabilities(doc),
         inspector_id        = doc.get("inspector_id"),
     )
 
