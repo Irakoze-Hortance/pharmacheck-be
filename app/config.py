@@ -39,7 +39,7 @@ MODEL_KERAS  = ARTIFACT_DIR / _env("MODEL_KERAS_NAME",  "pharmacheck_mobilenetv3
 
 # ── Inference ──────────────────────────────────────────────────────────────
 IMG_SIZE         = (_env_int("IMG_WIDTH", 224), _env_int("IMG_HEIGHT", 224))
-CONF_THRESHOLD   = _env_float("CONF_THRESHOLD", 0.90)
+CONF_THRESHOLD   = max(_env_float("CONF_THRESHOLD", 0.90), 0.90)
 MAX_BATCH_IMAGES = _env_int("MAX_BATCH_IMAGES", 20)
 MAX_IMAGE_BYTES  = _env_int("MAX_IMAGE_BYTES", 10 * 1024 * 1024)
 CLASS_NAMES      = ["authentic", "counterfeit"]
