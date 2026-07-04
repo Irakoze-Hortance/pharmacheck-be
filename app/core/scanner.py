@@ -21,7 +21,7 @@ import numpy as np
 from fastapi import HTTPException
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
-from app.config import CLASS_NAMES, DATA_ROOT, SPLITS
+from app.config import CLASS_NAMES, CONF_THRESHOLD, DATA_ROOT, SPLITS
 from app.core import database as db
 from app.core import inference
 from app.models import ClassProbability, MatchResult
@@ -200,6 +200,8 @@ def run_scan(
          packaging-level signal of counterfeiting.
                  When no CNN backend is available, the best-match dataset labels are
                  used to resolve the verdict for high-similarity scans.
+            Any inference confidence below CONF_THRESHOLD is also forced to
+            counterfeit.
       5. Assemble MongoDB document and persist
       6. Return MatchResult
     """
@@ -243,6 +245,17 @@ def run_scan(
             verdict,
             filename,
         )
+
+    if conf is not None and conf < CONF_THRESHOLD:
+        if verdict != "counterfeit":
+            log.info(
+                "confidence override: confidence %.4f < %.2f, CNN said '%s' -> forcing 'counterfeit'  file=%s",
+                conf,
+                CONF_THRESHOLD,
+                verdict or "n/a",
+                filename,
+            )
+        verdict = "counterfeit"
 
     # Step 5 — persist
     now = datetime.now(timezone.utc)
