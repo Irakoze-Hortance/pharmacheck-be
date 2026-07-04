@@ -67,7 +67,9 @@ def stats() -> StatsResponse:
         docs = list(
             col.find(
                 {},
+                {
                     "_id": 0,
+                    "timestamp": 1,
                     "verdict": 1,
                     "confidence": 1,
                     "prob_authentic": 1,
@@ -150,6 +152,7 @@ def stats() -> StatsResponse:
         avg_similarity_score=avg_similarity_score,
         verdict_distribution=dict(verdict_distribution),
     )
+
 @router.get(
     "/heatmap",
     responses={200: {"content": {"image/png": {}}}},
