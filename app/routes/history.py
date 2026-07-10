@@ -53,6 +53,7 @@ def history(
             confidence          = d.get("confidence"),
             probabilities       = _read_probabilities(d),
             inspector_id        = d.get("inspector_id"),
+            status              = d.get("status", "completed"),
         )
         for d in docs
     ]
@@ -78,6 +79,7 @@ def history_detail(observation_id: str) -> ObservationResponse:
         confidence          = doc.get("confidence"),
         probabilities       = _read_probabilities(doc),
         inspector_id        = doc.get("inspector_id"),
+        status              = doc.get("status", "completed"),
     )
 
 

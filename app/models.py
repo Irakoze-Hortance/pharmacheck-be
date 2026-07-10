@@ -41,6 +41,7 @@ class MatchResult(BaseModel):
     confidence:          Optional[float]            = None
     probabilities:       Optional[ClassProbability] = None
     inference_ms:        Optional[float]            = None
+    status:              str                        = Field(default="completed", description="completed | pending")
     scope_note:          str = Field(
         default="Packaging-level verification only. Not a chemical analysis.",
         description="Scope reminder included with every response.",
@@ -63,6 +64,7 @@ class ObservationResponse(BaseModel):
     confidence:          Optional[float] = None
     probabilities:       Optional[ClassProbability] = None
     inspector_id:        Optional[str]   = None
+    status:              str             = Field(default="completed", description="completed | pending")
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +76,7 @@ class CameraCaptureRequest(BaseModel):
     image_base64: str   = Field(..., description="Base64-encoded image (data URI prefix optional)")
     filename:     Optional[str] = Field(None, description="Optional original filename")
     inspector_id: Optional[str] = Field(None, description="UUID of the inspecting officer")
+    offline_capture: bool = Field(False, description="If true, stores the capture as pending without running inference")
 
     @field_validator("image_base64")
     @classmethod

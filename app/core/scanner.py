@@ -10,18 +10,20 @@ This is the single entry point called by every prediction route.
 from __future__ import annotations
 
 import logging
+import json
 import uuid
 from csv import DictReader
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from io import BytesIO
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 from fastapi import HTTPException
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
-from app.config import CLASS_NAMES, CONF_THRESHOLD, DATA_ROOT, SPLITS
+from app.config import CLASS_NAMES, CONF_THRESHOLD, DATA_ROOT, PENDING_CAPTURE_DIR, SPLITS
 from app.core import database as db
 from app.core import inference
 from app.models import ClassProbability, MatchResult
@@ -302,4 +304,71 @@ def run_scan(
         confidence          = conf,
         probabilities       = probs,
         inference_ms        = inf_ms,
+        status              = "completed",
+    )
+
+
+def create_pending_capture(
+    raw: bytes,
+    filename: str,
+    inspector_id: Optional[str] = None,
+) -> MatchResult:
+    """
+    Persist a capture for later processing and return a pending observation.
+    Used by offline camera flows where inference must be deferred.
+    """
+    now = datetime.now(timezone.utc)
+    oid = now.strftime("%Y%m%d%H%M%S") + "_" + uuid.uuid4().hex[:8]
+
+    # Store the raw photo so it can be processed once connectivity/workers are available.
+    pending_dir: Path = PENDING_CAPTURE_DIR
+    pending_dir.mkdir(parents=True, exist_ok=True)
+    image_path = pending_dir / f"{oid}.jpg"
+    image_path.write_bytes(raw)
+
+    doc: dict = {
+        "observation_id": oid,
+        "timestamp": now.isoformat(),
+        "query_filename": filename,
+        "best_match_filename": "",
+        "best_match_split": "",
+        "best_match_labels": {},
+        "similarity_score": 0.0,
+        "top_5_matches": [],
+        "verdict": None,
+        "confidence": None,
+        "prob_authentic": None,
+        "prob_counterfeit": None,
+        "inference_ms": None,
+        "model_version": inference.MODEL_VERSION,
+        "inspector_id": inspector_id,
+        "status": "pending",
+        "pending_image_path": str(image_path),
+    }
+    try:
+        db.insert_observation(doc)
+    except HTTPException:
+        queue_file = pending_dir / "pending_queue.jsonl"
+        with queue_file.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(doc) + "\n")
+        log.warning(
+            "MongoDB unavailable; queued pending capture locally  observation_id=%s  queue=%s",
+            oid,
+            queue_file,
+        )
+
+    return MatchResult(
+        observation_id=oid,
+        timestamp=now.isoformat(),
+        query_filename=filename,
+        best_match_filename="",
+        best_match_split="",
+        best_match_labels={},
+        similarity_score=0.0,
+        top_5_matches=[],
+        verdict=None,
+        confidence=None,
+        probabilities=None,
+        inference_ms=None,
+        status="pending",
     )

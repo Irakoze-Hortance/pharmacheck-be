@@ -16,7 +16,7 @@ from typing import Optional
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from app.config import ALLOWED_MIME, MAX_IMAGE_BYTES
-from app.core.scanner import preprocess_for_preview, run_scan
+from app.core.scanner import create_pending_capture, preprocess_for_preview, run_scan
 from app.models import CameraCaptureRequest, MatchResult, PreprocessResponse
 
 router = APIRouter(tags=["Prediction"])
@@ -70,6 +70,9 @@ async def camera_predict(payload: CameraCaptureRequest) -> MatchResult:
         raise HTTPException(status_code=400, detail="Invalid base64 image payload.") from exc
 
     filename = payload.filename or f"camera_{uuid.uuid4().hex[:8]}.jpg"
+    if payload.offline_capture:
+        return create_pending_capture(raw, filename, payload.inspector_id)
+
     return run_scan(raw, filename, payload.inspector_id)
 
 
