@@ -25,33 +25,21 @@ router = APIRouter(tags=["Prediction"])
 # ---------------------------------------------------------------------------
 # File upload
 # ---------------------------------------------------------------------------
+from fastapi.concurrency import run_in_threadpool
 
 @router.post("/predict", response_model=MatchResult)
 async def predict(
-    file:         UploadFile = File(..., description="JPEG / PNG / WebP / BMP packaging image"),
-    inspector_id: Optional[str] = Query(None, description="UUID of the inspecting officer"),
+    file: UploadFile = File(...),
+    inspector_id: Optional[str] = Query(None),
 ) -> MatchResult:
-    """
-    Upload a photo of medicine packaging for authentication.
-
-    Returns **authentic** or **counterfeit** with a confidence score,
-    the closest dataset match, and the top-5 similarity hits.
-
-    > **Scope:** Packaging-level verification only — not chemical analysis.
-    """
     if not file.content_type or file.content_type not in ALLOWED_MIME:
-        raise HTTPException(
-            status_code=415,
-            detail=f"Unsupported media type '{file.content_type}'. "
-                   f"Accepted: {sorted(ALLOWED_MIME)}",
-        )
+        raise HTTPException(415, f"Unsupported media type '{file.content_type}'.")
     raw = await file.read()
     if len(raw) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=413, detail="Image exceeds 10 MB limit.")
+        raise HTTPException(413, "Image exceeds 10 MB limit.")
 
     filename = file.filename or f"upload_{uuid.uuid4().hex[:8]}.jpg"
-    return run_scan(raw, filename, inspector_id)
-
+    return await run_in_threadpool(run_scan, raw, filename, inspector_id)
 
 # ---------------------------------------------------------------------------
 # Camera (base64)
