@@ -21,8 +21,6 @@ from typing import Optional
 
 from fastapi import HTTPException
 from PIL import Image
-from matplotlib.pylab import record
-from pymongo.uri_parser import exc
 
 from app.config import PENDING_CAPTURE_DIR
 from app.core.database import insert_observation
@@ -102,9 +100,13 @@ def run_scan(
         "status": "completed",
     }
 
+    # NOTE: insert_observation() -> pymongo's insert_one() mutates the dict
+    # it's given, injecting a non-JSON-serializable `_id` (ObjectId). Pass a
+    # copy here so that mutation never leaks into `record`, which we still
+    # need to hand to append_observation() (and which backs the MatchResult
+    # below) as a plain, JSON-safe dict.
     try:
-        insert_observation(dict(record))  # pass a copy so pymongo's _id injection
-                                       # doesn't leak into the dict we hand to history.json
+        insert_observation(dict(record))
     except HTTPException:
         log.error("Mongo write failed for observation_id=%s; continuing.", observation_id)
 
