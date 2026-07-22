@@ -32,7 +32,7 @@ def _env_float(key: str, default: float) -> float:
 
 
 # ── Paths ──────────────────────────────────────────────────────────────────
-DATA_ROOT    = Path(_env("DATA_ROOT",    "/data/Counterfeit_med_detection.v1i.multiclass"))
+DATA_ROOT    = Path(_env("DATA_ROOT",    "/data/Counterfeit_med_detection.v4i.multiclass"))
 ARTIFACT_DIR = Path(_env("ARTIFACT_DIR", "/data/artifacts"))
 MODEL_TFLITE = ARTIFACT_DIR / _env("MODEL_TFLITE_NAME", "pharmacheck_mobilenetv3.tflite")
 MODEL_KERAS  = ARTIFACT_DIR / _env("MODEL_KERAS_NAME",  "pharmacheck_mobilenetv3.keras")
@@ -48,7 +48,7 @@ SPLITS           = ["train", "valid", "test"]
 ALLOWED_MIME     = {"image/jpeg", "image/png", "image/webp", "image/bmp"}
 
 # ── MongoDB ────────────────────────────────────────────────────────────────
-MONGO_URI        = _env("MONGO_URI",         "mongodb://localhost:27017")
+MONGO_URI        = _env("MONGO_URI",         "mongodb+srv://hirakoze_db_user:5DZIHCcduTTzEsFn@pharmacheck.aerikip.mongodb.net/?appName=pharmacheck")
 MONGO_DB         = _env("MONGO_DB_NAME",     "pharmacheck")
 COL_OBSERVATIONS = _env("MONGO_COLLECTION_OBSERVATIONS", "observations")
 MONGO_TIMEOUT_MS = _env_int("MONGO_TIMEOUT_MS", 5000)
