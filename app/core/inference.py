@@ -20,7 +20,7 @@ import numpy as np
 from fastapi import HTTPException
 from PIL import Image
 
-from app.config import CLASS_NAMES, IMG_SIZE, MODEL_KERAS, MODEL_TFLITE
+from app.config import CLASS_NAMES, CONF_THRESHOLD, IMG_SIZE, MODEL_KERAS, MODEL_TFLITE
 from app.models import ClassProbability
 
 log = logging.getLogger(__name__)
@@ -110,6 +110,15 @@ def run_inference(image: Image.Image) -> InferenceResult:
     """
     Run the loaded model on a PIL RGB image.
 
+    Verdict policy: the raw model output is whichever class has the higher
+    probability, but we only trust that as "authentic" if it clears
+    CONF_THRESHOLD. Anything below threshold — including cases where
+    "authentic" narrowly out-scored "counterfeit" — is reported as
+    'counterfeit' (fail closed) rather than surfacing an unqualified
+    authentic verdict. `confidence` always reflects the winning class's raw
+    probability, independent of how the verdict was decided, so the UI can
+    still show e.g. "86.0% confidence, Counterfeit" accurately.
+
     Returns
     -------
     verdict      : 'authentic' | 'counterfeit'
@@ -143,11 +152,20 @@ def run_inference(image: Image.Image) -> InferenceResult:
         score = float(np.clip(arr.mean() * 1.3, 0.0, 1.0))
         probs = np.array([score, 1.0 - score], dtype=np.float32)
 
-    ms      = (time.perf_counter() - t0) * 1000.0
-    idx     = int(np.argmax(probs))
-    verdict = CLASS_NAMES[idx]
-    conf    = float(probs[idx])
-    cp      = ClassProbability(
+    ms   = (time.perf_counter() - t0) * 1000.0
+    idx  = int(np.argmax(probs))
+    conf = float(probs[idx])
+
+    raw_label = CLASS_NAMES[idx]
+    if raw_label == "authentic" and conf >= CONF_THRESHOLD:
+        verdict = "authentic"
+    else:
+        # Either the model favored "counterfeit" outright, or it favored
+        # "authentic" without clearing CONF_THRESHOLD — either way, don't
+        # report authentic.
+        verdict = "counterfeit"
+
+    cp = ClassProbability(
         authentic   = float(probs[CLASS_NAMES.index("authentic")]),
         counterfeit = float(probs[CLASS_NAMES.index("counterfeit")]),
     )
