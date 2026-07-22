@@ -41,16 +41,11 @@ async def predict(
     filename = file.filename or f"upload_{uuid.uuid4().hex[:8]}.jpg"
     return await run_in_threadpool(run_scan, raw, filename, inspector_id)
 
-# ---------------------------------------------------------------------------
-# Camera (base64)
-# ---------------------------------------------------------------------------
 
 @router.post("/camera/predict", response_model=MatchResult)
 async def camera_predict(payload: CameraCaptureRequest) -> MatchResult:
     """
     Classify a base64-encoded camera capture.
-    The data URI prefix (`data:image/...;base64,`) is stripped automatically.
-    Intended for the PharmaCheck Android camera flow.
     """
     try:
         raw = base64.b64decode(payload.image_base64, validate=True)
@@ -62,6 +57,9 @@ async def camera_predict(payload: CameraCaptureRequest) -> MatchResult:
         return create_pending_capture(raw, filename, payload.inspector_id)
 
     return run_scan(raw, filename, payload.inspector_id)
+# ---------------------------------------------------------------------------
+# Camera (base64)
+# ---------------------------------------------------------------------------
 
 
 @router.post("/camera/preprocess", response_model=PreprocessResponse)
