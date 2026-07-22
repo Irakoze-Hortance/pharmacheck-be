@@ -72,11 +72,10 @@ class ObservationResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 class CameraCaptureRequest(BaseModel):
-    """Base64 camera capture payload (data URI prefix is stripped automatically)."""
-    image_base64: str   = Field(..., description="Base64-encoded image (data URI prefix optional)")
-    filename:     Optional[str] = Field(None, description="Optional original filename")
-    inspector_id: Optional[str] = Field(None, description="UUID of the inspecting officer")
-    offline_capture: bool = Field(False, description="If true, stores the capture as pending without running inference")
+    image_base64: str
+    filename: Optional[str] = None
+    offline_capture: bool = False
+    inspector_id: Optional[str] = None
 
     @field_validator("image_base64")
     @classmethod
