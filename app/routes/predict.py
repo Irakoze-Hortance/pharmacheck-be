@@ -42,22 +42,22 @@ async def predict(
     return await run_in_threadpool(run_scan, raw, filename, inspector_id)
 
 
+def _strip_data_uri(b64: str) -> str:
+    if "," in b64 and b64.strip().lower().startswith("data:"):
+        return b64.split(",", 1)[1]
+    return b64
+
 @router.post("/camera/predict", response_model=MatchResult)
 async def camera_predict(payload: CameraCaptureRequest) -> MatchResult:
-    """
-    Classify a base64-encoded camera capture.
-    """
     try:
-        raw = base64.b64decode(payload.image_base64, validate=True)
+        raw = base64.b64decode(_strip_data_uri(payload.image_base64), validate=True)
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid base64 image payload.") from exc
 
     filename = payload.filename or f"camera_{uuid.uuid4().hex[:8]}.jpg"
     if payload.offline_capture:
         return create_pending_capture(raw, filename, payload.inspector_id)
-
     return run_scan(raw, filename, payload.inspector_id)
-# ---------------------------------------------------------------------------
 # Camera (base64)
 # ---------------------------------------------------------------------------
 
