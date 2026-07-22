@@ -12,7 +12,7 @@ from fastapi import APIRouter
 
 from app.core import inference
 from app.core.database import count_documents
-from app.core.scanner import DATASET_INDEX
+from app.core.similarity import index_size
 from app.models import HealthResponse
 
 router = APIRouter(tags=["Utility"])
@@ -43,7 +43,7 @@ def health() -> HealthResponse:
         model_version      = inference.MODEL_VERSION,
         mongo_connected    = mongo_ok,
         observations_count = obs_count,
-        indexed_images     = len(DATASET_INDEX),
+        indexed_images     = index_size(),
         uptime_s           = round(time.time() - _SERVER_START, 1),
         timestamp          = datetime.now(timezone.utc).isoformat(),
     )
