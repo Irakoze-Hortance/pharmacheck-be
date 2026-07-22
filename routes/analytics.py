@@ -11,11 +11,12 @@ from fastapi import (
 
 from fastapi.responses import Response
 
-from models.stats import StatsResponse
+# from app.models.stats import StatsResponse
+from app.models import StatsResponse
 
-from core.history import read_history
+from app.routes.history import read_history
 
-from core.visualization import (
+from app.routes.analytics import (
     build_heatmap_png,
     build_confidence_dist_png,
 )
@@ -106,7 +107,6 @@ def stats():
             2,
         ),
         scans_today=scans_today,
-        unique_inspectors=len(inspectors),
         first_scan=timestamps[0],
         last_scan=timestamps[-1],
     )

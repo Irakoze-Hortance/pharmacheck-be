@@ -11,7 +11,7 @@ from fastapi.responses import (
     StreamingResponse,
 )
 
-from core.history import read_history
+from app.routes.history import read_history
 
 router = APIRouter(
     prefix="/export",
