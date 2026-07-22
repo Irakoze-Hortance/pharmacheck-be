@@ -1,15 +1,20 @@
 """
 app/models/__init__.py
 ========================
-Re-exports so callers can do `from app.models import X` instead of
-reaching into submodules directly. Keeps both import styles working
-across the codebase (some route files use one, some the other).
+Re-exports so callers can do `from app.models import X`.
 """
-from app.models.history import ObservationDetail, ObservationSummary
-from app.models.prediction import ClassProbability
+from app.models.capture import CameraCaptureRequest, PreprocessResponse
+from app.models.health import HealthResponse
+from app.models.history import ObservationResponse
+from app.models.prediction import ClassProbability, MatchResult
+from app.models.stats import StatsResponse
 
 __all__ = [
-    "ObservationSummary",
-    "ObservationDetail",
     "ClassProbability",
+    "MatchResult",
+    "ObservationResponse",
+    "CameraCaptureRequest",
+    "PreprocessResponse",
+    "HealthResponse",
+    "StatsResponse",
 ]

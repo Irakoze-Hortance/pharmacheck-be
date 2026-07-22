@@ -1,11 +1,7 @@
 """
 app/models/history.py
 =======================
-Pydantic schemas for the /history endpoints.
-
-ObservationSummary — lightweight, used for list views (GET /history).
-ObservationDetail  — full record, used for single-item views
-                      (GET /history/{observation_id}).
+Pydantic schema for the /history endpoints.
 """
 from __future__ import annotations
 
@@ -16,21 +12,17 @@ from pydantic import BaseModel, Field
 from app.models.prediction import ClassProbability
 
 
-class ObservationSummary(BaseModel):
+class ObservationResponse(BaseModel):
+    """Observation summary returned by /history endpoints."""
+
     observation_id: str
     timestamp: str
     query_filename: str
-    verdict: str
-    confidence: float = Field(..., ge=0.0, le=1.0)
-
-
-class ObservationDetail(BaseModel):
-    observation_id: str
-    timestamp: str
-    query_filename: str
-    verdict: str
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    probabilities: ClassProbability
-    inference_ms: float
-    model_version: str
+    best_match_filename: str
+    best_match_split: str
+    similarity_score: float
+    verdict: Optional[str] = None
+    confidence: Optional[float] = None
+    probabilities: Optional[ClassProbability] = None
     inspector_id: Optional[str] = None
+    status: str = Field(default="completed", description="completed | pending")
