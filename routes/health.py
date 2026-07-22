@@ -3,14 +3,15 @@ import time
 from datetime import datetime, timezone
 from fastapi import APIRouter
 
-from models.health import HealthResponse
+from app.models import HealthResponse
 
-from core.history import read_history
-from core.model_loader import (
+from app.routes.history import read_history
+
+from app.core.inference import (
     MODEL_BACKEND,
     MODEL_VERSION,
 )
-from core.config import (
+from app.config import (
     CLASS_NAMES,
     CONF_THRESHOLD,
 )

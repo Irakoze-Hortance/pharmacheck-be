@@ -4,22 +4,22 @@ from fastapi import APIRouter
 from io import BytesIO
 import base64
 
-from models.camera import (
+from app.models import (
     CameraCaptureRequest,
     PreprocessResponse,
 )
 
-from models.prediction import PredictionResult
+from app.models import PredictionResult
 
-from core.preprocessing import (
+from app.core.preprocessing import (
     decode_base64,
     decode_image,
     enhance_for_preview,
 )
 
-from core.inference import infer
+from app.core.inference import infer
 
-from core.history import (
+from app.routes.history import (
     append_history,
     build_observation,
     obs_to_result,

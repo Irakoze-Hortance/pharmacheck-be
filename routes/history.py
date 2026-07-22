@@ -6,19 +6,20 @@ from fastapi import (
     HTTPException,
 )
 
-from models.history import (
+from app.models import (
     ObservationSummary,
     ObservationDetail,
 )
 
-from models.prediction import ClassProbability
+from app.models.prediction import ClassProbability
 
-from core.history import (
+from app.core.history import (
     read_history,
     rewrite_history,
 )
 
-from core.model_loader import MODEL_VERSION
+
+from app.core.inference import MODEL_VERSION
 
 router = APIRouter(
     prefix="/history",
