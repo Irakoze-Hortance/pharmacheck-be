@@ -65,4 +65,4 @@ pytest-asyncio>=0.23.0
 
 python-multipart>=0.0.9
 
-huggingface-hub>=0.23.3
+huggingface-hub
