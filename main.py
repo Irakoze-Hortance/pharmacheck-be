@@ -8,6 +8,7 @@ Responsibilities:
   - Register CORS middleware
   - Include all route routers
   - Wire startup / shutdown lifecycle hooks
+  - Ensure ML model artifacts exist before inference starts
 
 Production start (Render):
     uvicorn main:app --host 0.0.0.0 --port $PORT
@@ -30,6 +31,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import APP_VERSION, CORS_ORIGINS, MONGO_URI
 from app.core import inference
 from app.core.database import close_connection, get_collection
+from app.core.model_loader import ensure_models_exist
 from app.routes import analytics, export, health, history, predict
 
 
@@ -48,6 +50,14 @@ log = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """
     Application startup and shutdown lifecycle.
+
+    Startup:
+      - Ensure ML model files exist
+      - Initialize inference engine
+      - Attempt MongoDB connection
+
+    Shutdown:
+      - Close MongoDB connection
     """
 
     # -------------------------------
@@ -56,7 +66,27 @@ async def lifespan(app: FastAPI):
 
     log.info("Starting PharmaCheck API...")
 
+    # --------------------------------
+    # Ensure ML model artifacts exist
+    # --------------------------------
+
+    try:
+        ensure_models_exist()
+
+        log.info(
+            "Model artifacts verified successfully"
+        )
+
+    except Exception as exc:
+        log.exception(
+            "Model artifact preparation failed: %s",
+            exc,
+        )
+
+    # --------------------------------
     # Load ML model
+    # --------------------------------
+
     try:
         inference.init_model()
 
@@ -72,12 +102,20 @@ async def lifespan(app: FastAPI):
             exc,
         )
 
+    # --------------------------------
+    # MongoDB
+    # --------------------------------
+    #
     # Do NOT block startup waiting for MongoDB.
-    # Connection will happen lazily on first request.
+    # Connection happens lazily during requests.
+    #
+
     try:
         get_collection()
 
-        log.info("MongoDB connection successful")
+        log.info(
+            "MongoDB connection successful"
+        )
 
     except Exception as exc:
         log.warning(
@@ -100,11 +138,16 @@ async def lifespan(app: FastAPI):
     # Shutdown
     # -------------------------------
 
-    log.info("Shutting down PharmaCheck API")
+    log.info(
+        "Shutting down PharmaCheck API"
+    )
 
     try:
         close_connection()
-        log.info("MongoDB connection closed")
+
+        log.info(
+            "MongoDB connection closed"
+        )
 
     except Exception as exc:
         log.warning(
@@ -126,7 +169,7 @@ CNN-based counterfeit medicine **packaging** authentication.
 Packaging-level verification only — not chemical composition analysis.
 
 **Model:**
-MobileNetV3-Small (TFLite INT8 / Keras fallback)
+ResNet50V2 (TFLite / Keras fallback)
 
 **Storage:**
 MongoDB

@@ -34,8 +34,8 @@ def _env_float(key: str, default: float) -> float:
 # ── Paths ──────────────────────────────────────────────────────────────────
 DATA_ROOT    = Path(_env("DATA_ROOT",    "/data/Counterfeit_med_detection.v4i.multiclass"))
 ARTIFACT_DIR = Path(_env("ARTIFACT_DIR", "/data/artifacts"))
-MODEL_TFLITE = ARTIFACT_DIR / _env("MODEL_TFLITE_NAME", "pharmacheck_mobilenetv3.tflite")
-MODEL_KERAS  = ARTIFACT_DIR / _env("MODEL_KERAS_NAME",  "pharmacheck_mobilenetv3.keras")
+MODEL_TFLITE = ARTIFACT_DIR / _env("MODEL_TFLITE_NAME", "pharmacheck_resnet50v2.tflite")
+MODEL_KERAS  = ARTIFACT_DIR / _env("MODEL_KERAS_NAME",  "pharmacheck_resnet50v2.keras")
 PENDING_CAPTURE_DIR = Path(_env("PENDING_CAPTURE_DIR", str(ARTIFACT_DIR / "pending_captures")))
 
 # ── Inference ──────────────────────────────────────────────────────────────

@@ -4,3 +4,10 @@ __pycache__/
 *.pyd
 .venv/
 .env
+
+*.keras
+*.h5
+*.tflite
+*.zip
+data/
+datasets/
