@@ -35,8 +35,7 @@ A FastAPI-based machine learning system for counterfeit medicine packaging detec
 
 Figma Design:
 
-https://www.figma.com/design/nlKueCQFq6y63viL3jSwd1/pharmacheck?node-id=0-1&t=1csNLmRkR3myup7s-1
-
+[(https://pharmacheck-ui.vercel.app/)]
 ![Application Screenshot](screen.png)
 
 ---
